@@ -2,21 +2,22 @@
 
 **🔗 Live: [financial-management.chuab.com](https://financial-management.chuab.com)**
 
-Or just click **Try the demo** on the login page. The demo account is reset with fresh sample bills every time someone signs in, so feel free to edit, delete, reorder and close the month.
+Click **Try the demo** on the login page. The demo account is reset with fresh sample bills every time someone signs in, so feel free to edit, delete, reorder and close the month.
+
+A personal finance app for tracking monthly bills (one-off, installments and recurring), reordering them with drag & drop, and closing out each month. It's a pnpm/Turborepo monorepo with an end-to-end typed API through tRPC.
 
 ![Bills list in light mode](docs/screenshots/bills-light.png)
 
-A complete personal finance management application built with modern technologies, allowing you to organize and control your bills intuitively.
-
 ## 🎯 Features
 
-- **Bill Management**: Create, edit and delete different types of bills (debit, credit and recurring)
-- **Status Organization**: Track paid, pending and late bills
-- **Drag & Drop**: Reorder your bills intuitively
-- **Secure Authentication**: Login system with JWT tokens
-- **Password Recovery**: Complete flow with code validation
-- **Light/Dark Theme**: Interface that adapts to user preferences
-- **Responsive**: Works perfectly on mobile and desktop devices
+- **Three bill types**: debit (one-off), credit (installments) and recurring (fixed monthly due date)
+- **Status tracking**: paid, pending and late, with overdue bills flagged automatically
+- **Close month**: rolls recurring and installment bills into the next month in one action
+- **Drag & drop**: reorder bills on desktop and mobile
+- **Offline-friendly**: installable PWA that keeps showing your last-loaded bills when the network drops
+- **Auth**: email/password with a JWT in an httpOnly cookie, a 3-step password recovery by email, and a one-click demo account
+- **Light/dark theme**
+- **Responsive on mobile and desktop**
 
 ## 📸 Screenshots
 
@@ -30,230 +31,131 @@ A complete personal finance management application built with modern technologie
 
 ![Login page with the Try the demo button](docs/screenshots/login.png)
 
+## 🧠 Key decisions
+
+- **tRPC + a shared Zod package as the single source of truth.** Every input schema lives in `packages/shared` and is used by both the API (validation) and the frontend (form types). The frontend imports the API's router type, so renaming a field or changing a procedure breaks the build instead of breaking production.
+- **A JWT in an httpOnly cookie, not localStorage.** The token can't be read by JavaScript, which removes the most common XSS token-theft path. The cookie is `Secure` and `SameSite=None` because the API runs on a different origin. The trade-off: there's no refresh token, so a session simply lasts one week, and there's no server-side revocation yet.
+- **Closing the month is explicit, not a cron job.** The user decides when a month is over. At that point, one-off debit bills are archived; paid recurring bills move their due date forward a month; paid installment bills advance to the next installment (or are archived after the last one); unpaid bills are marked late and a fresh pending copy is created for next month, so nothing silently disappears. Pending bills past their due date are also switched to late whenever the list is loaded.
+- **Soft delete.** Deleting a bill sets `isActive: false` and `deletedAt` instead of removing the document. Finance data is the kind people want back, and closing a month reuses the same flag to archive bills, so history is kept by default.
+- **Offline-first read path.** Bills are cached in IndexedDB (Dexie) and the app is a PWA. When the network drops, the last-loaded data stays on screen and every action is disabled, which is safer than queuing writes that could conflict later.
+
+## 🛠️ Tech stack
+
+| Area | Tools |
+| --- | --- |
+| Frontend | React 19, TypeScript, Vite, Tailwind CSS v4, Ant Design v6, TanStack Query, tRPC client, Zustand, Dexie (IndexedDB), vite-plugin-pwa, Pragmatic drag and drop, Day.js |
+| Backend | Node.js 22, Express, tRPC, MongoDB + Mongoose, JWT, bcrypt, Resend (email) |
+| Shared | Zod schemas and types in `packages/shared` |
+| Tooling | pnpm workspaces, Turborepo, ESLint, Prettier, Docker |
+
 ## 🏗️ Architecture
 
-The project follows a monorepo architecture with a clear separation between frontend, backend and shared code.
-
 ```
-├── apps/
-│   ├── api/           # Backend (Node.js + Express + tRPC)
-│   └── front/         # Frontend (React + TypeScript + Vite)
-├── packages/
-│   └── shared/        # Shared schemas and types (Zod)
+apps/
+  api/        Backend: Express + tRPC + MongoDB
+  front/      Frontend: React + Vite (PWA)
+packages/
+  shared/     Zod schemas + types shared by api and front
 ```
 
-## 🛠️ Tech Stack
+```
+apps/api/src/
+├── billings/          # Bill router, service and repository
+├── user/              # Auth router, service and repository
+├── demo/              # Sample data for the demo account
+├── trpc/              # tRPC setup and context
+├── middlewares/       # Auth middleware
+├── lib/               # Email sender
+└── utils/             # Ordering, summary and bill action helpers
 
-### Frontend
-- **React 18** with TypeScript
-- **Vite** for fast builds
-- **Tailwind CSS** for styling
-- **Ant Design** for UI components
-- **React Query** for state management
-- **tRPC** for type-safe API calls
-- **Day.js** for date manipulation
+apps/front/src/
+├── pages/             # Routes (login, financial)
+├── components/        # Modals, cards, table pieces
+├── hooks/             # Drag & drop, theme, online status
+├── infrastructure/    # Dexie database and offline repository
+├── providers/         # Theme, offline and notification providers
+└── theme/             # Layout and Ant Design tokens
+```
 
-### Backend
-- **Node.js** with TypeScript
-- **Express** for the HTTP server
-- **tRPC** for type-safe API
-- **MongoDB** with Mongoose for persistence
-- **JWT** for authentication
-- **Resend** for sending emails
+## 🚢 CI/CD
 
-### DevOps
-- **Turbo** for monorepo management
-- **pnpm** for package management
-- **Docker** for containerization
+| Part | Where it runs | How it deploys |
+| --- | --- | --- |
+| API | [Fly.io](https://fly.io) | GitHub Actions (`.github/workflows/api-prod.yaml`): every push to `main` that touches `apps/api/**` runs `flyctl deploy`, which builds the multi-stage `apps/api/Dockerfile` (installs the workspace, builds `shared` then the API, and ships a slim production-only image) |
+| Frontend | Cloudflare | Built with `pnpm --filter front build` and served from Cloudflare |
 
-## 📋 Prerequisites
+The pipeline currently deploys only. Lint, typecheck and build run locally; adding them as a required check on pull requests is the next step.
 
-- Node.js 22+
-- pnpm 9+
-- MongoDB
-- Environment variables configured
+## 🧪 Tests
 
-## 🚀 Installation
+There is no automated test suite yet. Changes are verified with `tsc`/`pnpm build`, `pnpm lint`, and by running the app in the browser. The planned first step is a small Playwright end-to-end suite covering login, creating a bill and reordering bills.
 
-### 1. Clone the repository
+## 🚀 Getting started
+
+**Prerequisites:** Node.js 22+, pnpm 10+, and a MongoDB instance.
+
 ```bash
-git clone <repository-url>
+git clone https://github.com/IsacChuab/FinancialManagement.git
 cd FinancialManagement
-```
-
-### 2. Install dependencies
-```bash
 pnpm install
 ```
 
-### 3. Configure environment variables
+**`apps/api/.env`**
 
-**Backend (.env in the api root):**
 ```env
 PORT=3000
-NODE_ENV=development
 MONGO_URL=mongodb://localhost:27017/financial
 JWT_SECRET=your_jwt_secret_here
 FRONTEND_ORIGIN=http://localhost:5173
 RESEND_API_KEY=your_resend_key_here
 MAIL_FROM=your_email@example.com
-DEMO_EMAIL=demo@chuab.com
-DEMO_PASSWORD=demo123
 ```
 
-**Frontend (.env in the front root):**
+**`apps/front/.env.development.local`**
+
 ```env
 VITE_API_ENDPOINT=http://localhost:3000
 ```
 
-## 📦 Scripts
+Then start everything:
 
-### Development
-```bash
-# Starts all services in development
-pnpm dev
-
-# Frontend only
-pnpm dev:front
-
-# Backend only
-pnpm dev:api
-```
-
-### Build
-```bash
-# Build all packages
-pnpm build
-
-# Build the frontend
-pnpm build:front
-
-# Build the backend
-pnpm build:api
-```
-
-### Tests
-```bash
-pnpm test
-```
-
-### Linting
-```bash
-pnpm lint
-```
-
-## 🏃 Running the Project
-
-### Development Mode
 ```bash
 pnpm dev
 ```
 
-The application will be available at:
 - Frontend: `http://localhost:5173`
-- Backend: `http://localhost:3000`
+- API: `http://localhost:3000`
 
-### Production Mode
+### Scripts
+
+| Command | What it does |
+| --- | --- |
+| `pnpm dev` | Runs the API and the frontend together |
+| `pnpm --filter front dev` | Frontend only |
+| `pnpm --filter api dev` | API only |
+| `pnpm build` | Builds `shared`, then the API and the frontend |
+| `pnpm lint` | Lints every workspace |
+| `pnpm start` | Runs the built API |
+
+### Docker (API)
+
+The Dockerfile needs the whole monorepo as its build context:
+
 ```bash
-pnpm build
-cd apps/api
-node dist/index.js
+docker build -f apps/api/Dockerfile -t financial-api .
+docker run -p 3000:3000 --env-file apps/api/.env financial-api
 ```
 
-## 🐳 Docker
+## 📝 API reference
 
-```bash
-# Build the image
-docker build -t financial-api apps/api/
+All procedures are served under `/trpc`.
 
-# Run the container
-docker run -p 3000:3000 --env-file .env financial-api
-```
-
-## 📚 Folder Structure
-
-```
-apps/api/src/
-├── billings/          # Bill logic
-├── user/              # Authentication and users
-├── trpc/              # tRPC configuration
-├── middlewares/       # Middlewares
-├── lib/               # Utilities and services
-└── utils/             # Helper functions
-
-apps/front/src/
-├── components/        # React components
-├── pages/             # Main pages
-├── hooks/             # Custom hooks
-├── utils/             # Helper functions
-├── providers/         # Context providers
-└── theme/             # Themes and layout
-```
-
-## 🔐 Authentication
-
-The application uses **JWT (JSON Web Tokens)** with automatic refresh via httpOnly cookies. The flow includes:
-
-- Login with email/password
-- One-click demo login (the demo account's password can't be changed or reset)
-- Account creation with validation
-- Password recovery in 3 steps
-- Authenticated password change
-
-## 📝 API Endpoints
-
-### Authentication
-- `POST /trpc/auth.login` - Login
-- `POST /trpc/auth.demoLogin` - Sign in to the demo account (resets its sample data)
-- `POST /trpc/auth.createUser` - Create account
-- `POST /trpc/auth.changePassword` - Change password
-- `POST /trpc/auth.firstStepForgotPassword` - Start recovery
-- `POST /trpc/auth.secondStepForgotPassword` - Validate code
-- `POST /trpc/auth.thirdStepForgotPassword` - Reset password
-- `GET /trpc/auth.me` - Get authenticated user
-
-### Bills
-- `GET /trpc/bill.allBills` - List all bills
-- `POST /trpc/bill.newBill` - Create bill
-- `PUT /trpc/bill.updateBill` - Update bill
-- `DELETE /trpc/bill.deleteBill` - Delete bill
-- `POST /trpc/bill.updateStatus` - Update status
-- `POST /trpc/bill.closeMonth` - Close month
-
-## 🎨 Bill Types
-
-### Debit
-One-off bills with no installments
-
-### Credit
-Installment bills with a due date
-
-### Recurring
-Recurring bills with a fixed due date
-
-## 💾 Persisted Data
-
-Bills keep a history with:
-- Creation and update date
-- Status (paid, pending, late)
-- Display order (reorderable)
-- Soft delete (deletedAt)
-
-## 🤝 Contributing
-
-1. Create a branch for your feature (`git checkout -b feature/AmazingFeature`)
-2. Commit your changes (`git commit -m 'Add some AmazingFeature'`)
-3. Push to the branch (`git push origin feature/AmazingFeature`)
-4. Open a Pull Request
-
-## 📄 License
-
-This project is licensed under the MIT License. See the LICENSE file for more details.
+- **auth**: `login`, `demoLogin`, `createUser`, `me`, `changePassword`, `logout`, `firstStepForgotPassword`, `secondStepForgotPassword`, `thirdStepForgotPassword`
+- **bill**: `allBills`, `newBill`, `updateBill`, `updateStatus`, `deleteBill`, `closeMonth`, `updateReorderBills`, `summary`
 
 ## 📧 Contact
 
-For questions or suggestions, please reach out through the channels available in the repository.
+**Isac Chuab**
 
----
-
-**Built with ❤️ using modern technologies and development best practices.**
+- LinkedIn: [linkedin.com/in/isac-chuab](https://linkedin.com/in/isac-chuab)
+- Email: [isachuab@gmail.com](mailto:isachuab@gmail.com)
