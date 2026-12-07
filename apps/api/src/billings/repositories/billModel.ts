@@ -40,7 +40,7 @@ const BillSchema = new Schema<BillModel>(
   {
     collection: 'bills',
     toJSON: {
-      transform(_, ret: any) {
+      transform(_, ret: Record<string, unknown>) {
         ret.id = ret._id;
 
         delete ret._id;
@@ -48,10 +48,10 @@ const BillSchema = new Schema<BillModel>(
       },
     },
     toObject: {
-      transform(_, ret: any) {
+      transform(_, ret: Record<string, unknown>) {
         ret.id = ret._id;
-        ret.createdAt = ret.createdAt.toISOString();
-        ret.updatedAt = ret.updatedAt.toISOString();
+        ret.createdAt = (ret.createdAt as Date).toISOString();
+        ret.updatedAt = (ret.updatedAt as Date).toISOString();
         delete ret._id;
         delete ret.__v;
       },

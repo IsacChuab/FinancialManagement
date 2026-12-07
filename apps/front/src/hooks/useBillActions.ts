@@ -1,16 +1,24 @@
 import type { BillStatus, BillWithActions } from '@isac-chuab/financial-shared';
 import type { BillInput } from '@isac-chuab/financial-shared';
 
-import { checkStatusBill, generateOrderForNewBill, mapBillsToUpdate, recalcOrders } from '../utils/functions';
+import {
+  checkStatusBill,
+  generateOrderForNewBill,
+  mapBillsToUpdate,
+  recalcOrders,
+} from '../utils/functions';
 import { trpc } from '../utils/trpc';
-import { useOffline } from '../providers/OfflineProvider';
+import { useOffline } from '../providers/OfflineContext';
 
 export function useBillActions() {
   const { isOffline } = useOffline();
   const utils = trpc.useUtils();
-  const { data: listBills, isPending: isPendingListBills } = trpc.bill.allBills.useQuery(undefined, {
-    enabled: !isOffline,
-  });
+  const { data: listBills, isPending: isPendingListBills } = trpc.bill.allBills.useQuery(
+    undefined,
+    {
+      enabled: !isOffline,
+    },
+  );
 
   const updateStatusMutation = trpc.bill.updateStatus.useMutation({
     onSuccess: (response) => {
@@ -45,7 +53,7 @@ export function useBillActions() {
       const { id } = response;
 
       utils.bill.allBills.setData(undefined, (oldData) => {
-        if (!oldData) return [];
+        if (!oldData) return oldData;
 
         return oldData.filter((bill) => bill.id !== id);
       });
@@ -110,7 +118,7 @@ export function useBillActions() {
     await updateBillMutation.mutateAsync({ id: billId, ...data, status });
   }
 
-  async function closeMonth () {
+  async function closeMonth() {
     if (!listBills?.length) {
       return;
     }
@@ -131,8 +139,8 @@ export function useBillActions() {
 
   function getSomeLatedOrPendingBill() {
     if (!listBills) {
-      return false
-    };
+      return false;
+    }
 
     return listBills.some((bill) => bill.status === 'pending' || bill.status === 'late');
   }

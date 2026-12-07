@@ -1,15 +1,6 @@
-import { createContext, useContext, useState, useEffect, type ReactNode } from 'react';
+import { useState, useEffect, type ReactNode } from 'react';
 import { useOnlineStatus } from '../hooks/useOnlineStatus';
-
-type OfflineContextValue = {
-  isOffline: boolean;
-  markNetworkFailed: () => void;
-};
-
-const OfflineContext = createContext<OfflineContextValue>({
-  isOffline: false,
-  markNetworkFailed: () => {},
-});
+import { OfflineContext } from './OfflineContext';
 
 export function OfflineProvider({ children }: { children: ReactNode }) {
   const isOnline = useOnlineStatus();
@@ -27,11 +18,3 @@ export function OfflineProvider({ children }: { children: ReactNode }) {
     </OfflineContext.Provider>
   );
 }
-
-export const useOffline = () => {
-  const context = useContext(OfflineContext);
-  if (!context) {
-    throw new Error('useOffline must be used within OfflineProvider');
-  }
-  return context;
-};

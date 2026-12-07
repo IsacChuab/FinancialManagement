@@ -1,18 +1,18 @@
-import type { BillWithActions } from "@isac-chuab/financial-shared"
-import InfoBills from ".";
-import { useBillActions } from "../../hooks/useBillActions";
-import { Button, Card, Empty, Spin, Table, Tooltip, Typography } from "antd";
-import { AiOutlineArrowRight, AiOutlinePlusCircle } from "react-icons/ai";
-import { BsListNested } from "react-icons/bs";
-import { PiListStarFill } from "react-icons/pi";
-import { MdCalendarMonth } from "react-icons/md";
+import type { BillWithActions } from '@isac-chuab/financial-shared';
+import InfoBills from '.';
+import { useBillActions } from '../../hooks/useBillActions';
+import { Button, Card, Empty, Spin, Table, Tooltip, Typography } from 'antd';
+import { AiOutlineArrowRight, AiOutlinePlusCircle } from 'react-icons/ai';
+import { BsListNested } from 'react-icons/bs';
+import { PiListStarFill } from 'react-icons/pi';
+import { MdCalendarMonth } from 'react-icons/md';
 
-import { useEffect, useState } from "react";
-import BillActionsModals from "../BillActionsModals";
-import { columns } from "../../pages/financial/dashboardColumns";
-import SortableRow from "../SortableRow";
-import { bulkStores } from "../../infrastructure/repositories/billRepository";
-import { useOffline } from "../../providers/OfflineProvider";
+import { useEffect, useState } from 'react';
+import BillActionsModals from '../BillActionsModals';
+import { columns } from '../../pages/financial/dashboardColumns';
+import SortableRow from '../SortableRow';
+import { bulkStores } from '../../infrastructure/repositories/billRepository';
+import { useOffline } from '../../providers/OfflineContext';
 
 const { Title } = Typography;
 
@@ -20,7 +20,7 @@ type BillProps = {
   bills: BillWithActions[];
   title: string;
   onReorder: (params: { sourceId: string; targetId: string }) => void;
-}
+};
 
 const BillsView = ({ bills, title, onReorder }: BillProps) => {
   const { isOffline } = useOffline();
@@ -30,7 +30,10 @@ const BillsView = ({ bills, title, onReorder }: BillProps) => {
   const [activeBill, setActiveBill] = useState<BillWithActions | undefined>(undefined);
   const [viewType, setViewType] = useState<'card' | 'list'>('card');
 
-  const setActionType = (action: 'add' | 'edit' | 'delete' | 'closeMonth', bill?: BillWithActions) => {
+  const setActionType = (
+    action: 'add' | 'edit' | 'delete' | 'closeMonth',
+    bill?: BillWithActions,
+  ) => {
     if (isOffline) {
       return;
     }
@@ -46,17 +49,17 @@ const BillsView = ({ bills, title, onReorder }: BillProps) => {
   const handleCloseModals = () => {
     setIsOpen(false);
     setActiveBill(undefined);
-  }
+  };
 
   useEffect(() => {
     async function fetchData() {
       if (!isOffline && billActions.listBills && billActions.listBills?.length > 0) {
-        await bulkStores(billActions.listBills)
+        await bulkStores(billActions.listBills);
       }
     }
 
     void fetchData();
-  }, [billActions.listBills, isOffline])
+  }, [billActions.listBills, isOffline]);
 
   return (
     <div className="flex flex-col gap-4">
@@ -69,7 +72,9 @@ const BillsView = ({ bills, title, onReorder }: BillProps) => {
             >
               <MdCalendarMonth className="h-5 w-5" style={{ color: '#1f9d5c' }} />
             </span>
-            <Title level={3} className="m-0!">{title}</Title>
+            <Title level={3} className="m-0!">
+              {title}
+            </Title>
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
@@ -118,12 +123,12 @@ const BillsView = ({ bills, title, onReorder }: BillProps) => {
               }
               components={{
                 body: {
-                  row: (props: { "data-row-key": string; children: React.ReactNode }) => {
-                    const bill = bills.find(b => b.id === props["data-row-key"]);
+                  row: (props: { 'data-row-key': string; children: React.ReactNode }) => {
+                    const bill = bills.find((b) => b.id === props['data-row-key']);
 
                     return (
                       <SortableRow
-                        record={bill || { id: props["data-row-key"] }}
+                        record={bill || { id: props['data-row-key'] }}
                         onReorder={onReorder}
                       >
                         {props.children}
@@ -153,10 +158,15 @@ const BillsView = ({ bills, title, onReorder }: BillProps) => {
       )}
 
       {!isOffline && (
-        <BillActionsModals type={type} isOpen={isOpen} handleClose={handleCloseModals} activeBill={activeBill} />
+        <BillActionsModals
+          type={type}
+          isOpen={isOpen}
+          handleClose={handleCloseModals}
+          activeBill={activeBill}
+        />
       )}
     </div>
-  )
+  );
 };
 
 export default BillsView;

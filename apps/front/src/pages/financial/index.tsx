@@ -7,7 +7,7 @@ import Summary from '../../components/Summary';
 import BillsView from '../../components/CardInfo/BillsView';
 import { useBillActions } from '../../hooks/useBillActions';
 import { useSortables } from '../../hooks/useSortables';
-import { useOffline } from '../../providers/OfflineProvider';
+import { useOffline } from '../../providers/OfflineContext';
 import { db } from '../../infrastructure/db/database';
 
 const EMPTY_BILLS: BillWithActions[] = [];

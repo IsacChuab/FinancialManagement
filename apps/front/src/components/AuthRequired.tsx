@@ -2,7 +2,7 @@ import { useEffect } from 'react';
 import { Outlet, useNavigate } from 'react-router-dom';
 
 import { trpc } from '../utils/trpc';
-import { useOffline } from '../providers/OfflineProvider';
+import { useOffline } from '../providers/OfflineContext';
 import { WAS_LOGGED_IN_KEY } from '../utils/authConstants';
 
 const AuthRequired = () => {
