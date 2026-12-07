@@ -1,5 +1,11 @@
 # Financial Management
 
+**🔗 Live: [financial-management.chuab.com](https://financial-management.chuab.com) · Demo login: `demo@chuab.com` / `demo123`**
+
+Or just click **Try the demo** on the login page. The demo account is reset with fresh sample bills every time someone signs in, so feel free to edit, delete, reorder and close the month.
+
+![Bills list in light mode](docs/screenshots/bills-light.png)
+
 A complete personal finance management application built with modern technologies, allowing you to organize and control your bills intuitively.
 
 ## 🎯 Features
@@ -11,6 +17,18 @@ A complete personal finance management application built with modern technologie
 - **Password Recovery**: Complete flow with code validation
 - **Light/Dark Theme**: Interface that adapts to user preferences
 - **Responsive**: Works perfectly on mobile and desktop devices
+
+## 📸 Screenshots
+
+| Light mode | Dark mode |
+| --- | --- |
+| ![Bills list in light mode](docs/screenshots/bills-light.png) | ![Bills list in dark mode](docs/screenshots/bills-dark.png) |
+
+| Drag & drop reordering | Mobile |
+| --- | --- |
+| ![Dragging a bill card to reorder it](docs/screenshots/drag-and-drop.png) | <img src="docs/screenshots/mobile.png" alt="Bills list on mobile" width="260"> |
+
+![Login page with the Try the demo button](docs/screenshots/login.png)
 
 ## 🏗️ Architecture
 
@@ -79,6 +97,8 @@ JWT_SECRET=your_jwt_secret_here
 FRONTEND_ORIGIN=http://localhost:5173
 RESEND_API_KEY=your_resend_key_here
 MAIL_FROM=your_email@example.com
+DEMO_EMAIL=demo@chuab.com
+DEMO_PASSWORD=demo123
 ```
 
 **Frontend (.env in the front root):**
@@ -175,6 +195,7 @@ apps/front/src/
 The application uses **JWT (JSON Web Tokens)** with automatic refresh via httpOnly cookies. The flow includes:
 
 - Login with email/password
+- One-click demo login (the demo account's password can't be changed or reset)
 - Account creation with validation
 - Password recovery in 3 steps
 - Authenticated password change
@@ -183,6 +204,7 @@ The application uses **JWT (JSON Web Tokens)** with automatic refresh via httpOn
 
 ### Authentication
 - `POST /trpc/auth.login` - Login
+- `POST /trpc/auth.demoLogin` - Sign in to the demo account (resets its sample data)
 - `POST /trpc/auth.createUser` - Create account
 - `POST /trpc/auth.changePassword` - Change password
 - `POST /trpc/auth.firstStepForgotPassword` - Start recovery

@@ -21,6 +21,8 @@ const Layout = () => {
   const { mode, setMode } = useTheme();
   const navigate = useNavigate();
   const { isOffline } = useOffline();
+  const { data: me } = trpc.auth.me.useQuery(undefined, { enabled: !isOffline });
+  const isDemo: boolean = me?.user.isDemo === true;
   const logout = trpc.auth.logout.useMutation({
     onSuccess: () => {
       localStorage.removeItem(WAS_LOGGED_IN_KEY);
@@ -37,8 +39,8 @@ const Layout = () => {
       key: 'editPassword',
       icon: <LiaUserEditSolid />,
       onClick: () => setIsOpen(true),
-      label: 'Change Password',
-      disabled: isOffline,
+      label: isDemo ? 'Change Password (disabled in demo)' : 'Change Password',
+      disabled: isOffline || isDemo,
     },
     {
       key: 'theme',

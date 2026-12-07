@@ -29,6 +29,10 @@ class BillRepository {
     await Bill.bulkWrite(operations);
   }
 
+  public async deleteAllByUser(userId: string) {
+    await Bill.deleteMany({ userId });
+  }
+
   public async findActives(userId: string) {
     return await Bill.find({ isActive: true, userId }).sort({ order: 1 });
   }

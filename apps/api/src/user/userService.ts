@@ -4,6 +4,14 @@ import { type ChangePasswordInput, type CreateUserInput, type LoginInput } from 
 import { generateToken } from '../utils/token.js';
 import EmailSender from '../lib/EmailSender.js';
 import bcrypt from 'bcrypt';
+import { DEMO_EMAIL, DEMO_PASSWORD } from '../config.js';
+import { Bill } from '../billings/repositories/billModel.js';
+import { billRepository } from '../billings/repositories/billRepository.js';
+import { buildDemoBills } from '../demo/demoBills.js';
+
+const DEMO_LOCKED_MESSAGE = 'The demo account password cannot be changed';
+
+const isDemoEmail = (email: string) => email.toLowerCase() === DEMO_EMAIL.toLowerCase();
 
 class UserService {
   public async createUser({ email, newPassword }: CreateUserInput) {
@@ -32,7 +40,22 @@ class UserService {
     };
   }
 
+  public async demoLogin() {
+    const user = await this.findOrCreateDemoUser();
+
+    await billRepository.deleteAllByUser(user.id);
+    await billRepository.bulkInsert(buildDemoBills(user.id).map((bill) => new Bill(bill)));
+
+    const token = generateToken(user.id, user.email);
+
+    return { user: { id: user.id, email: user.email }, token };
+  }
+
   public async login({ email, password }: LoginInput) {
+    if (isDemoEmail(email) && password === DEMO_PASSWORD) {
+      return this.demoLogin();
+    }
+
     const user = await userRepository.findByEmail(email);
 
     if (!user) {
@@ -59,10 +82,14 @@ class UserService {
 
     const token = generateToken(user.id, user.email);
 
-    return { user: { id: user.id, email: user.email }, token };
+    return { user: { id: user.id, email: user.email, isDemo: isDemoEmail(user.email) }, token };
   }
 
   public async changePassword(email: string, input: ChangePasswordInput) {
+    if (isDemoEmail(email)) {
+      throw new Error(DEMO_LOCKED_MESSAGE);
+    }
+
     const user = await userRepository.findByEmail(email);
 
     if (!user) {
@@ -91,6 +118,10 @@ class UserService {
   }
 
   public async firstStepForgotPassword(email: string) {
+    if (isDemoEmail(email)) {
+      throw new Error(DEMO_LOCKED_MESSAGE);
+    }
+
     const user = await userRepository.findByEmail(email);
 
     if (!user) {
@@ -125,6 +156,10 @@ class UserService {
   }
 
   public async thirdStepForgotPassword(email: string, newPassword: string) {
+    if (isDemoEmail(email)) {
+      throw new Error(DEMO_LOCKED_MESSAGE);
+    }
+
     const user = await userRepository.findByEmail(email);
 
     if (!user) {
@@ -140,6 +175,18 @@ class UserService {
     await userRepository.save(user);
 
     return { success: true, message: 'Password updated successfully' };
+  }
+
+  private async findOrCreateDemoUser() {
+    const existingUser = await userRepository.findByEmail(DEMO_EMAIL);
+
+    if (existingUser) {
+      return existingUser;
+    }
+
+    const password = await bcrypt.hash(DEMO_PASSWORD, 10);
+
+    return userRepository.save(new User({ email: DEMO_EMAIL, password }));
   }
 }
 
