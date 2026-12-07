@@ -1,13 +1,14 @@
 import type { TRPCLink } from '@trpc/client';
 import { observable } from '@trpc/server/observable';
 import { notify } from './notify';
+import type { TrpcRouter } from '../../../../api/src/trpc/router';
 
 type NotifyResponse = {
   success?: boolean;
   message?: string;
 };
 
-export const notifyLink = (): TRPCLink<any> => {
+export const notifyLink = (): TRPCLink<TrpcRouter> => {
   return () => {
     return ({ op, next }) => {
       return observable((observer) => {

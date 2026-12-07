@@ -26,7 +26,6 @@ const Login = () => {
     },
   });
 
-  // eslint-disable-next-line @typescript-eslint/no-unsafe-assignment, @typescript-eslint/no-unsafe-call, @typescript-eslint/no-unsafe-member-access
   const demoLogin = trpc.auth.demoLogin.useMutation({
     onSuccess: () => navigate('/financial'),
     onError: (error) => {
@@ -34,7 +33,7 @@ const Login = () => {
     },
   });
 
-  const isSigningIn = submit.isPending || (demoLogin as { isPending: boolean }).isPending;
+  const isSigningIn = submit.isPending || demoLogin.isPending;
 
   const handleSubmit = (values: { email: string; password: string }) => {
     submit.mutate(values);
@@ -53,7 +52,11 @@ const Login = () => {
 
           <div className="relative z-10 flex flex-col justify-between w-full p-12">
             <div className="flex items-center gap-3">
-              <img src={Logo} alt="Logo" className="h-16 w-16 rounded-full bg-blue-50 object-cover" />
+              <img
+                src={Logo}
+                alt="Logo"
+                className="h-16 w-16 rounded-full bg-blue-50 object-cover"
+              />
               <span className="text-slate-100 text-xl font-semibold tracking-wide">
                 Financial Management
               </span>
@@ -82,7 +85,11 @@ const Login = () => {
         <div className="flex flex-1 items-center justify-center px-6 py-12 sm:px-10">
           <div className="w-full max-w-sm">
             <div className="flex flex-col items-center lg:items-start mb-8">
-              <img src={Logo} alt="Logo" className="h-16 w-16 rounded-full bg-blue-50 lg:hidden mb-4" />
+              <img
+                src={Logo}
+                alt="Logo"
+                className="h-16 w-16 rounded-full bg-blue-50 lg:hidden mb-4"
+              />
               <h1 className="text-3xl font-semibold text-slate-800">Welcome back</h1>
               <p className="text-slate-500 mt-1">Sign in to your account to continue</p>
             </div>

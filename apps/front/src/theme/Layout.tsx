@@ -12,7 +12,7 @@ import { trpc } from '../utils/trpc';
 import Logo from '../assets/zc_logo.png';
 import GridPattern from '../assets/svgs/GridPattern';
 import ChangePassowrd from '../components/ChangePassword';
-import { useOffline } from '../providers/OfflineProvider';
+import { useOffline } from '../providers/OfflineContext';
 import { WAS_LOGGED_IN_KEY } from '../utils/authConstants';
 
 const Layout = () => {

@@ -42,15 +42,15 @@ const BillForm = ({
     form.setFieldValue('dueDate', value);
   };
 
-  const submitForm = (values: BillInput) => {
+  const submitForm = async (values: BillInput) => {
     try {
       if (billToEdit) {
-        updateBill(billToEdit.id, { ...values, order: billToEdit.order }, isPaid);
+        await updateBill(billToEdit.id, { ...values, order: billToEdit.order }, isPaid);
         closeModal();
         return;
       }
 
-      newBill(values, isPaid);
+      await newBill(values, isPaid);
       closeModal();
     } catch {
       return;
@@ -126,13 +126,7 @@ const BillForm = ({
             Cancel
           </Button>
 
-          <Button
-            key="ok"
-            type="primary"
-            htmlType='submit'
-            loading={isSaving}
-            disabled={isSaving}
-          >
+          <Button key="ok" type="primary" htmlType="submit" loading={isSaving} disabled={isSaving}>
             Save
           </Button>
         </div>

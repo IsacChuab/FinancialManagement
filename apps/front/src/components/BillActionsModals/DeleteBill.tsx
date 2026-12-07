@@ -20,11 +20,11 @@ const DeleteBill = ({
 
   const { deleteBill, isPendingDeleteBill } = useBillActions();
 
-  const handleDelete = () => {
+  const handleDelete = async () => {
     if (!bill) return;
 
     try {
-      deleteBill(bill.id);
+      await deleteBill(bill.id);
       closeModal();
     } catch {
       return;
