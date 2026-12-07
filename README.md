@@ -1,6 +1,6 @@
 # Financial Management
 
-**🔗 Live: [financial-management.chuab.com](https://financial-management.chuab.com) · Demo login: `demo@chuab.com` / `demo123`**
+**🔗 Live: [financial-management.chuab.com](https://financial-management.chuab.com)**
 
 Or just click **Try the demo** on the login page. The demo account is reset with fresh sample bills every time someone signs in, so feel free to edit, delete, reorder and close the month.
 
