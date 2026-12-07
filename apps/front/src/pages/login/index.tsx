@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 
 import { Button, ConfigProvider, Divider, Form, Input, theme as antdTheme } from 'antd';
-import { FaCalculator, FaChartLine, FaCoins, FaPen } from 'react-icons/fa6';
+import { FaCalculator, FaChartLine, FaCoins, FaPen, FaPlay } from 'react-icons/fa6';
 
 import { trpc } from '../../utils/trpc';
 
@@ -25,6 +25,16 @@ const Login = () => {
       console.error('Error logging in:', error);
     },
   });
+
+  // eslint-disable-next-line @typescript-eslint/no-unsafe-assignment, @typescript-eslint/no-unsafe-call, @typescript-eslint/no-unsafe-member-access
+  const demoLogin = trpc.auth.demoLogin.useMutation({
+    onSuccess: () => navigate('/financial'),
+    onError: (error) => {
+      console.error('Error starting demo:', error);
+    },
+  });
+
+  const isSigningIn = submit.isPending || (demoLogin as { isPending: boolean }).isPending;
 
   const handleSubmit = (values: { email: string; password: string }) => {
     submit.mutate(values);
@@ -106,7 +116,7 @@ const Login = () => {
                   type="primary"
                   size="large"
                   block
-                  disabled={submit.isPending}
+                  disabled={isSigningIn}
                   loading={submit.isPending}
                 >
                   Login
@@ -119,6 +129,25 @@ const Login = () => {
             <Button size="large" block onClick={() => setIsOpenCreateAccount(true)}>
               Create an account
             </Button>
+
+            <div className="mt-6 rounded-xl border border-blue-100 bg-blue-50 p-4">
+              <p className="text-sm font-medium text-slate-700">Just looking around?</p>
+              <p className="mb-3 text-sm text-slate-500">
+                Jump into a demo account filled with sample bills. No sign-up needed.
+              </p>
+              <Button
+                type="primary"
+                ghost
+                size="large"
+                block
+                icon={<FaPlay />}
+                onClick={() => demoLogin.mutate()}
+                disabled={isSigningIn}
+                loading={demoLogin.isPending}
+              >
+                Try the demo
+              </Button>
+            </div>
 
             <CreateAccount isOpen={isOpenCreateAccount} setIsOpen={setIsOpenCreateAccount} />
             <ForgotPassword isOpen={isOpenForgotPassword} setIsOpen={setIsOpenForgotPassword} />

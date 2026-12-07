@@ -24,6 +24,19 @@ export const authRouter = router({
     return userLogged;
   }),
 
+  demoLogin: publicProcedure.mutation(async ({ ctx }) => {
+    const demoUser = await userService.demoLogin();
+
+    ctx.res.cookie('token', demoUser.token, {
+      httpOnly: true,
+      secure: true,
+      sameSite: 'none',
+      maxAge: 7 * 24 * 60 * 60 * 1000,
+    });
+
+    return demoUser;
+  }),
+
   createUser: publicProcedure.input(createUserValidator).mutation(async ({ input, ctx }) => {
     const userCreated = await userService.createUser(input);
 
